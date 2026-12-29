@@ -1,3 +1,5 @@
+import datetime
+
 import streamlit as st
 import pandas as pd
 
@@ -6,9 +8,109 @@ from streamlit_condition_tree import condition_tree, config_from_dataframe
 st.set_page_config(page_title="Condition Tree Demo", layout="wide")
 st.title("Condition Tree Demo")
 
-tab1, tab2, tab3 = st.tabs(
-    ["DataFrame Example", "JSON Example", "Cross-filter (dynamic options)"]
+tab_native, tab1, tab2, tab3 = st.tabs(
+    [
+        "Native look",
+        "DataFrame Example",
+        "JSON Example",
+        "Cross-filter (dynamic options)",
+    ]
 )
+
+
+def rule(field, operator, value, value_type):
+    """One rule of a preselected tree."""
+    return {
+        "type": "rule",
+        "properties": {
+            "field": field,
+            "operator": operator,
+            "value": value,
+            "valueSrc": ["value"] * len(value),
+            "valueType": [value_type] * len(value),
+        },
+    }
+
+
+def group(conjunction, *children):
+    """A group of rules joined by AND / OR."""
+    return {
+        "type": "group",
+        "properties": {"conjunction": conjunction},
+        "children": list(children),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Native look: the tree next to the Streamlit widgets it should match
+# ---------------------------------------------------------------------------
+with tab_native:
+    countries = ["US", "DE", "FR", "JP", "BR"]
+
+    columns = st.columns(4)
+    columns[0].selectbox("Select", ["Country", "Installs", "Day"])
+    columns[1].multiselect("Multiselect", countries, default=["US", "DE"])
+    columns[2].number_input("Number", value=5)
+    columns[3].date_input("Date", datetime.date(2026, 12, 1))
+    columns[0].segmented_control("Segments", ["And", "Or"], default="And")
+    columns[1].button("Add rule", icon=":material/add:")
+    columns[2].text_input("Text", "abc")
+
+    st.caption("Every field type and a nested group")
+    native_value = condition_tree(
+        {
+            "fields": {
+                "country": {
+                    "label": "Country",
+                    "type": "select",
+                    "fieldSettings": {"listValues": countries},
+                },
+                "installs": {"label": "Installs", "type": "number"},
+                "day": {"label": "Day", "type": "date"},
+                "name": {"label": "Name", "type": "text"},
+            },
+        },
+        tree=group(
+            "AND",
+            rule("country", "select_any_in", [["US", "DE"]], "multiselect"),
+            rule("installs", "greater", [5], "number"),
+            group(
+                "OR",
+                rule("day", "greater", ["2026-12-01"], "date"),
+                rule("name", "like", ["abc"], "text"),
+            ),
+        ),
+        always_show_buttons=True,
+        key="native_tree",
+    )
+    st.code(native_value, language="python")
+
+    st.caption("A long field name and 40 options")
+    campaigns = [f"campaign_{i:02d}" for i in range(1, 41)]
+    long_value = condition_tree(
+        {
+            "fields": {
+                "campaign": {
+                    "label": "Campaign name reported by the ad network",
+                    "type": "select",
+                    "fieldSettings": {"listValues": campaigns},
+                },
+            },
+        },
+        tree=group(
+            "AND",
+            rule("campaign", "select_any_in", [campaigns[:2]], "multiselect"),
+        ),
+        key="long_tree",
+    )
+    st.code(long_value, language="python")
+
+    st.caption("An empty tree with a placeholder")
+    condition_tree(
+        {"fields": {"installs": {"label": "Installs", "type": "number"}}},
+        placeholder="No conditions yet",
+        key="empty_tree",
+    )
 
 # ---------------------------------------------------------------------------
 # Tab 1 — DataFrame filtering with queryString
