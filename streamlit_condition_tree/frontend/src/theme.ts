@@ -256,10 +256,4 @@ export const cssVars = (theme: StreamlitTheme): CSSProperties =>
     "--ct-base": `${theme.baseFontSize}px`,
     "--ct-radius": `${theme.baseRadius}px`,
     "--ct-button-radius": `${theme.buttonRadius}px`,
-    // Old names, still used by style.css.
-    "--primary-color": theme.primaryColor,
-    "--text-color": theme.textColor,
-    "--background-color": theme.backgroundColor,
-    "--secondary-background-color": theme.secondaryBackgroundColor,
-    "--font": theme.font,
   }) as CSSProperties
