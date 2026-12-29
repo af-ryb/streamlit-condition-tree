@@ -1,7 +1,23 @@
-import {AntdConfig, Config} from "@react-awesome-query-builder/antd";
+import {AntdConfig, Config, IconProps} from "@react-awesome-query-builder/antd";
+import _ from "lodash";
+import {createElement} from "react";
+import {ActionIcon, Conjunctions} from "./controls";
+
+// The inline style overrides the width the library measures in Helvetica 14px.
+const CONTENT_WIDTH = {width: "auto"}
 
 const defaultConfig: Config = {
     ...(AntdConfig),
+    settings: {
+        ...AntdConfig.settings,
+        // antd ignores the controlHeight token at the library's "small" size
+        // The cast: the library types antd's "middle" as "medium"
+        renderSize: "middle" as Config["settings"]["renderSize"],
+        customFieldSelectProps: {showSearch: true, style: CONTENT_WIDTH},
+        customOperatorSelectProps: {style: CONTENT_WIDTH},
+        renderConjs: (props) => createElement(Conjunctions, props),
+        renderIcon: (props) => createElement<IconProps>(ActionIcon, props),
+    },
     conjunctions: {
         AND: {
             ...AntdConfig.conjunctions.AND,
@@ -131,4 +147,7 @@ const defaultConfig: Config = {
     }
 }
 
-export {defaultConfig}
+const buildConfig = (userConfig: Record<string, any>): Config =>
+    _.merge({}, defaultConfig, userConfig)
+
+export {buildConfig}

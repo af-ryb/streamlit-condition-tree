@@ -4,7 +4,6 @@ import {
   useMemo,
   useCallback,
   useRef,
-  type CSSProperties,
 } from "react"
 import _ from "lodash"
 
@@ -20,13 +19,20 @@ import {
   Query,
   Utils as QbUtils,
 } from "@react-awesome-query-builder/antd"
-import { ConfigProvider, theme as antdTheme } from "antd"
+import { ConfigProvider } from "antd"
 import "@react-awesome-query-builder/antd/css/styles.css"
 import "./style.css"
 import "@fontsource/source-sans-pro"
-import { defaultConfig } from "./config"
+import { buildConfig } from "./config"
 import { deepMap } from "./utils"
 import { pruneIncompleteRules } from "./prune"
+import {
+  antdThemeConfig,
+  cssVars,
+  getStreamlitTheme,
+  sameTheme,
+  type StreamlitTheme,
+} from "./theme"
 
 interface ConditionTreeData {
   config: Record<string, any>
@@ -111,169 +117,10 @@ const fieldsSignature = (fields: Record<string, any> = {}): string =>
       })
   )
 
-// Parse a CSS color (hex #rgb/#rrggbb or rgb()/rgba()) into RGB channels.
-// Returns null when the value can't be parsed (e.g. named colors, empty).
-const parseColor = (value: string): { r: number; g: number; b: number } | null => {
-  const v = value.trim()
-  if (!v) return null
-
-  const hex = v.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i)
-  if (hex) {
-    let h = hex[1]
-    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2]
-    return {
-      r: parseInt(h.slice(0, 2), 16),
-      g: parseInt(h.slice(2, 4), 16),
-      b: parseInt(h.slice(4, 6), 16),
-    }
-  }
-
-  const rgb = v.match(/^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i)
-  if (rgb) {
-    return { r: +rgb[1], g: +rgb[2], b: +rgb[3] }
-  }
-
-  return null
-}
-
-// Perceived luminance on a 0-255 scale (Rec. 709 coefficients).
-const luminance = ({ r, g, b }: { r: number; g: number; b: number }) =>
-  0.2126 * r + 0.7152 * g + 0.0722 * b
-
-// Blend two CSS colors; t=0 -> a, t=1 -> b. Returns an rgb() string.
-const mix = (a: string, b: string, t: number): string => {
-  const c1 = parseColor(a)
-  const c2 = parseColor(b)
-  if (!c1 || !c2) return a
-  const ch = (x: number, y: number) => Math.round(x + (y - x) * t)
-  return `rgb(${ch(c1.r, c2.r)}, ${ch(c1.g, c2.g)}, ${ch(c1.b, c2.b)})`
-}
-
-// Parse a CSS length (px/rem/em or unitless) to a px number for Ant Design
-// tokens. rem/em are approximated at 16px. Falls back when unparseable.
-const radiusToPx = (v: string, fallback = 8): number => {
-  const m = (v || "").trim().match(/^([\d.]+)(px|rem|em)?$/)
-  if (!m) return fallback
-  const n = parseFloat(m[1])
-  if (isNaN(n)) return fallback
-  return m[2] === "rem" || m[2] === "em" ? n * 16 : n
-}
-
-const TRANSPARENT = new Set(["transparent", "rgba(0, 0, 0, 0)", ""])
-
-// First opaque, parseable background-color walking the app's root chain.
-// Streamlit doesn't expose its palette as CSS variables in every version, but
-// it does paint the page background — that's our reliable theme signal.
-const firstOpaqueBackground = (): string => {
-  const candidates: (Element | null)[] = [
-    document.body,
-    document.querySelector(".stApp"),
-    document.documentElement,
-  ]
-  for (const el of candidates) {
-    if (!el) continue
-    const c = getComputedStyle(el).backgroundColor
-    if (!TRANSPARENT.has(c) && parseColor(c)) return c
-  }
-  return ""
-}
-
-interface StreamlitTheme {
-  primaryColor: string
-  font: string
-  base: "dark" | "light"
-  textColor: string
-  backgroundColor: string
-  secondaryBackgroundColor: string
-  borderColor: string
-  baseRadius: string
-}
-
-// Read an `--st-*` theme custom property from `scope`, falling back to the
-// legacy bare-named variable, then to "".
-const readVar = (
-  scope: CSSStyleDeclaration,
-  stName: string,
-  bareName?: string
-): string => {
-  const v = scope.getPropertyValue(stName).trim()
-  if (v) return v
-  return bareName ? scope.getPropertyValue(bareName).trim() : ""
-}
-
-const getStreamlitTheme = (el: HTMLElement): StreamlitTheme => {
-  // Streamlit Components v2 exposes the active theme as `--st-*` custom
-  // properties on the component's instance wrapper; they inherit down to `el`.
-  // Older Streamlit versions used bare names (or no vars at all) — hence the
-  // bare-name + page-background fallbacks below.
-  const scope = getComputedStyle(el)
-  const body = getComputedStyle(document.body)
-
-  let backgroundColor =
-    readVar(scope, "--st-background-color", "--background-color") ||
-    firstOpaqueBackground()
-
-  // Decide dark/light from the resolved background color — works regardless of
-  // how the theme was selected (in-app settings, config.toml or OS). Fall back
-  // to the older heuristics only when no background color can be parsed.
-  const bg = parseColor(backgroundColor)
-  const isDark =
-    bg != null
-      ? luminance(bg) < 128
-      : document.documentElement.getAttribute("data-theme") === "dark" ||
-        document.body.classList.contains("dark") ||
-        getComputedStyle(document.documentElement)
-          .getPropertyValue("color-scheme")
-          .trim()
-          .includes("dark") ||
-        window.matchMedia("(prefers-color-scheme: dark)").matches
-
-  if (!backgroundColor) backgroundColor = isDark ? "#0e1117" : "#ffffff"
-
-  let textColor = readVar(scope, "--st-text-color", "--text-color") || body.color
-  if (!textColor || TRANSPARENT.has(textColor))
-    textColor = isDark ? "#fafafa" : "#31333f"
-
-  // Secondary surface: Streamlit's var if present, else a subtle elevation of
-  // the background toward the text color (approximates Streamlit's own
-  // secondary background and adapts to custom themes).
-  const secondaryBackgroundColor =
-    readVar(
-      scope,
-      "--st-secondary-background-color",
-      "--secondary-background-color"
-    ) || mix(backgroundColor, textColor, isDark ? 0.1 : 0.045)
-
-  // Border: prefer Streamlit's border color, else a subtle text-derived line.
-  let borderColor = readVar(scope, "--st-border-color")
-  if (!borderColor) {
-    const c = parseColor(textColor)
-    borderColor = c
-      ? `rgba(${c.r}, ${c.g}, ${c.b}, 0.18)`
-      : "rgba(128, 128, 128, 0.25)"
-  }
-
-  return {
-    primaryColor:
-      readVar(scope, "--st-primary-color", "--primary-color") || "#ff4b4b",
-    font:
-      readVar(scope, "--st-font", "--font") ||
-      body.fontFamily ||
-      "Source Sans Pro, sans-serif",
-    base: isDark ? "dark" : "light",
-    textColor,
-    backgroundColor,
-    secondaryBackgroundColor,
-    borderColor,
-    baseRadius: readVar(scope, "--st-base-radius") || "8px",
-  }
-}
-
 function ConditionTree({ data, setStateValue, wrapperEl }: Props) {
   // Initialize config once from first render's data
   const [config, setConfig] = useState<Config>(() => {
-    let userConfig = deepMap(data.config, parseJsCodeFromPython)
-    return _.merge({}, defaultConfig, userConfig)
+    return buildConfig(deepMap(data.config, parseJsCodeFromPython))
   })
 
   // Initialize tree once
@@ -356,7 +203,7 @@ function ConditionTree({ data, setStateValue, wrapperEl }: Props) {
       prevFieldsSigRef.current = currentSig
 
       const userConfig = deepMap(data.config, parseJsCodeFromPython)
-      const newConfig = _.merge({}, defaultConfig, userConfig)
+      const newConfig = buildConfig(userConfig)
       setConfig(newConfig)
 
       const checkedTree = QbUtils.checkTree(tree, newConfig)
@@ -402,16 +249,7 @@ function ConditionTree({ data, setStateValue, wrapperEl }: Props) {
     const refresh = () =>
       setTheme((prev) => {
         const next = getStreamlitTheme(wrapperEl)
-        const changed =
-          next.base !== prev.base ||
-          next.primaryColor !== prev.primaryColor ||
-          next.font !== prev.font ||
-          next.textColor !== prev.textColor ||
-          next.backgroundColor !== prev.backgroundColor ||
-          next.secondaryBackgroundColor !== prev.secondaryBackgroundColor ||
-          next.borderColor !== prev.borderColor ||
-          next.baseRadius !== prev.baseRadius
-        return changed ? next : prev
+        return sameTheme(prev, next) ? prev : next
       })
 
     // Streamlit updates CSS variables / classes on the root, body, the .stApp
@@ -437,6 +275,8 @@ function ConditionTree({ data, setStateValue, wrapperEl }: Props) {
       mq.removeEventListener("change", refresh)
     }
   }, [wrapperEl])
+
+  const themeConfig = useMemo(() => antdThemeConfig(theme), [theme])
 
   // While a value-selection dropdown (antd Select) is open inside the widget,
   // hold emits and flush once when it closes — so scrolling / picking several
@@ -496,40 +336,9 @@ function ConditionTree({ data, setStateValue, wrapperEl }: Props) {
   const treeData = QbUtils.getTree(tree)
   const empty = !treeData.children1 || !treeData.children1.length
 
-  // Expose the resolved theme colors as CSS variables so the rules in
-  // style.css (group/rule backgrounds, borders) resolve even on Streamlit
-  // versions that don't define these variables themselves.
-  const cssVars = {
-    "--primary-color": theme.primaryColor,
-    "--text-color": theme.textColor,
-    "--background-color": theme.backgroundColor,
-    "--secondary-background-color": theme.secondaryBackgroundColor,
-    "--font": theme.font,
-  } as CSSProperties
-
   return (
-    <div style={cssVars}>
-      <ConfigProvider
-        theme={{
-          token: {
-            colorPrimary: theme.primaryColor,
-            fontFamily: theme.font,
-            fontSize: 16,
-            controlHeight: 38,
-            borderRadius: radiusToPx(theme.baseRadius),
-            // Match Streamlit's own colors so controls feel native rather
-            // than using Ant Design's generic grey palette.
-            colorText: theme.textColor,
-            colorBgContainer: theme.secondaryBackgroundColor,
-            colorBgElevated: theme.secondaryBackgroundColor,
-            colorBorder: theme.borderColor,
-          },
-          algorithm:
-            theme.base === "dark"
-              ? antdTheme.darkAlgorithm
-              : antdTheme.defaultAlgorithm,
-        }}
-      >
+    <div style={cssVars(theme)}>
+      <ConfigProvider theme={themeConfig}>
         <Query
           {...config}
           value={tree}
