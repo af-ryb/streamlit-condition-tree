@@ -391,14 +391,30 @@
     opacity: 1;
 }
 
-/* antd renders a clear-all (×) over the dropdown arrow on hover for searchable
-   multi-selects. When the selected chips fill the row it lands right against the
-   last chip, so it's easy to wipe the whole selection while reaching for the
-   arrow. Reserve extra space on the trailing edge so chips never reach the
-   arrow/clear — leaving a visible, clickable gap to open the dropdown. Interim
-   fix; the broader option is to disable allowClear on value selects. */
+/* antd puts the clear-all (×) on top of the arrow on hover. Set it beside the
+   arrow, as in st.multiselect: the arrow stays whole and clickable, and reaching
+   for it does not wipe the selection. */
+.st-condition-tree .ant-select .ant-select-clear {
+    inset-inline-end: calc(11px + var(--ct-base) * 1.5);
+    width: var(--ct-base);
+    height: var(--ct-base);
+    margin-top: calc(var(--ct-base) * -.5);
+    font-size: var(--ct-base);
+    color: color-mix(in srgb, var(--ct-text) 60%, transparent);
+    background: transparent;
+}
+
+.st-condition-tree .ant-select .ant-select-clear:hover {
+    color: var(--ct-text);
+}
+
+/* Room for both, so neither chips nor a long value run under them. */
 .st-condition-tree .ant-select-multiple .ant-select-selector {
-    padding-inline-end: 48px !important;
+    padding-inline-end: calc(11px + var(--ct-base) * 3) !important;
+}
+
+.st-condition-tree .ant-select-single.ant-select-show-arrow:has(.ant-select-clear) .ant-select-selection-item {
+    padding-inline-end: calc(var(--ct-base) * 2.75);
 }
 
 /* No chips, no such risk: room for the chevron only, because the library sizes
