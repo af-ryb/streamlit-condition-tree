@@ -23,7 +23,7 @@ import { ConfigProvider } from "antd"
 import "@react-awesome-query-builder/antd/css/styles.css"
 import "./style.css"
 import "@fontsource/source-sans-pro"
-import { defaultConfig } from "./config"
+import { buildConfig } from "./config"
 import { deepMap } from "./utils"
 import { pruneIncompleteRules } from "./prune"
 import {
@@ -120,8 +120,7 @@ const fieldsSignature = (fields: Record<string, any> = {}): string =>
 function ConditionTree({ data, setStateValue, wrapperEl }: Props) {
   // Initialize config once from first render's data
   const [config, setConfig] = useState<Config>(() => {
-    let userConfig = deepMap(data.config, parseJsCodeFromPython)
-    return _.merge({}, defaultConfig, userConfig)
+    return buildConfig(deepMap(data.config, parseJsCodeFromPython))
   })
 
   // Initialize tree once
@@ -204,7 +203,7 @@ function ConditionTree({ data, setStateValue, wrapperEl }: Props) {
       prevFieldsSigRef.current = currentSig
 
       const userConfig = deepMap(data.config, parseJsCodeFromPython)
-      const newConfig = _.merge({}, defaultConfig, userConfig)
+      const newConfig = buildConfig(userConfig)
       setConfig(newConfig)
 
       const checkedTree = QbUtils.checkTree(tree, newConfig)
