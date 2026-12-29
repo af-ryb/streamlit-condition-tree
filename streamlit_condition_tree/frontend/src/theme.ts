@@ -197,17 +197,11 @@ const buttonHoverBackground = (theme: StreamlitTheme): string =>
     theme.base === "dark" ? 0.12 : 0.05
   )
 
-export const antdThemeConfig = (theme: StreamlitTheme): ThemeConfig => {
-  const isDark = theme.base === "dark"
-  const base = isDark ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm
-
-  const hoverBg = buttonHoverBackground(theme)
-  // Native fields keep their border under the cursor.
-  const field = { hoverBorderColor: theme.widgetBorderColor }
-
-  // antd's algorithms shift the accent (dark turns #4c8fd6 into #447db9),
-  // while Streamlit widgets paint it as is.
-  const native: MappingAlgorithm = (seed, map) => ({
+// antd's algorithms shift the accent (dark turns #4c8fd6 into #447db9), while
+// Streamlit widgets paint it as is.
+const keepAccent =
+  (base: MappingAlgorithm): MappingAlgorithm =>
+  (seed, map) => ({
     ...base(seed, map),
     colorPrimary: seed.colorPrimary,
     colorPrimaryHover: seed.colorPrimary,
@@ -217,6 +211,16 @@ export const antdThemeConfig = (theme: StreamlitTheme): ThemeConfig => {
     colorLinkHover: seed.colorPrimary,
     colorLinkActive: seed.colorPrimary,
   })
+
+// Constants, because antd caches the derived tokens by algorithm identity.
+const lightAlgorithm = keepAccent(antdTheme.defaultAlgorithm)
+const darkAlgorithm = keepAccent(antdTheme.darkAlgorithm)
+
+export const antdThemeConfig = (theme: StreamlitTheme): ThemeConfig => {
+  const isDark = theme.base === "dark"
+  const hoverBg = buttonHoverBackground(theme)
+  // Native fields keep their border under the cursor.
+  const field = { hoverBorderColor: theme.widgetBorderColor }
 
   return {
     token: {
@@ -229,27 +233,31 @@ export const antdThemeConfig = (theme: StreamlitTheme): ThemeConfig => {
       borderRadiusLG: theme.baseRadius,
       // Streamlit's own colors, so controls don't use antd's grey palette.
       colorText: theme.textColor,
+      colorTextPlaceholder: `color-mix(in srgb, ${theme.textColor} 70%, transparent)`,
       colorBgContainer: theme.secondaryBackgroundColor,
       colorBgElevated: theme.backgroundColor,
       colorBorder: theme.widgetBorderColor,
       colorIcon: theme.textColor,
       controlOutlineWidth: 0,
       // Popups: native ones have a shadow in light themes, a border in dark.
+      // The shadow is a literal because Streamlit exposes no variable for it.
       boxShadowSecondary: isDark
-        ? `0 0 0 1px ${theme.widgetBorderColor}`
+        ? `0 0 0 1px ${theme.borderColor}`
         : "0 4px 16px rgba(0, 0, 0, 0.16)",
     },
     components: {
       Button: {
         borderRadius: theme.buttonRadius,
         defaultBg: theme.backgroundColor,
-        defaultBorderColor: theme.widgetBorderColor,
+        // Not the widget border: it is transparent when showWidgetBorder is off,
+        // and native buttons keep their outline then.
+        defaultBorderColor: theme.borderColor,
         defaultHoverBg: hoverBg,
         defaultHoverColor: theme.textColor,
-        defaultHoverBorderColor: theme.widgetBorderColor,
+        defaultHoverBorderColor: theme.borderColor,
         defaultActiveBg: hoverBg,
         defaultActiveColor: theme.textColor,
-        defaultActiveBorderColor: theme.widgetBorderColor,
+        defaultActiveBorderColor: theme.borderColor,
         defaultShadow: "none",
         primaryShadow: "none",
         dangerShadow: "none",
@@ -271,7 +279,7 @@ export const antdThemeConfig = (theme: StreamlitTheme): ThemeConfig => {
         optionSelectedFontWeight: 400,
       },
     },
-    algorithm: native,
+    algorithm: isDark ? darkAlgorithm : lightAlgorithm,
   }
 }
 
@@ -281,10 +289,8 @@ export const cssVars = (theme: StreamlitTheme): CSSProperties =>
     "--ct-primary": theme.primaryColor,
     "--ct-text": theme.textColor,
     "--ct-bg": theme.backgroundColor,
-    "--ct-bg-secondary": theme.secondaryBackgroundColor,
     "--ct-bg-hover": buttonHoverBackground(theme),
     "--ct-border": theme.borderColor,
-    "--ct-widget-border": theme.widgetBorderColor,
     "--ct-font": theme.font,
     "--ct-base": `${theme.baseFontSize}px`,
     "--ct-radius": `${theme.baseRadius}px`,

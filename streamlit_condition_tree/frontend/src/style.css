@@ -17,6 +17,10 @@
     display: none;
 }
 
+.st-condition-tree .query-builder-container ~ p {
+    font-size: calc(var(--ct-base) * .875);
+}
+
 /* ---- Root group: no box, flush with the controls of the page ---- */
 
 .st-condition-tree .query-builder > .group-container > .group {
@@ -188,7 +192,7 @@
     height: calc(var(--ct-base) * 2);
     margin: 0;
     padding: calc(var(--ct-base) * .25) var(--ct-base);
-    border: 1px solid var(--ct-widget-border);
+    border: 1px solid var(--ct-border);
     border-radius: 0;
     background-color: var(--ct-bg);
     color: var(--ct-text);
@@ -263,8 +267,8 @@
     color: color-mix(in srgb, var(--ct-text) 60%, transparent);
 }
 
-.st-condition-tree .query-builder .ant-btn.action--DELETE:hover,
-.st-condition-tree .query-builder .ant-btn.action--DELETE:focus-visible {
+.st-condition-tree .query-builder .ant-btn.action--DELETE:hover:not(:disabled),
+.st-condition-tree .query-builder .ant-btn.action--DELETE:focus-visible:not(:disabled) {
     border-color: transparent;
     background: var(--st-red-background-color,
         color-mix(in srgb, #ff4d4f 12%, transparent));
@@ -279,8 +283,8 @@
 }
 
 /* Highlight the row being removed. */
-.st-condition-tree .query-builder .rule:has(.action--DELETE:hover),
-.st-condition-tree .query-builder .rule:has(.action--DELETE:focus-visible) {
+.st-condition-tree .query-builder .rule:has(.action--DELETE:hover:not(:disabled)),
+.st-condition-tree .query-builder .rule:has(.action--DELETE:focus-visible:not(:disabled)) {
     background: var(--st-red-background-color,
         color-mix(in srgb, #ff4d4f 10%, transparent));
 }
@@ -311,6 +315,34 @@
 .st-condition-tree .ant-select-single.ant-select-show-arrow .ant-select-selection-item,
 .st-condition-tree .ant-select-single.ant-select-show-arrow .ant-select-selection-placeholder {
     padding-inline-end: calc(var(--ct-base) * 1.5);
+}
+
+/* `!important` overrides the inline width: the library measures the text in
+   Helvetica 14px, so a larger or wider font would be cut. */
+.st-condition-tree .rule--value .ant-select-single,
+.st-condition-tree .rule--value .ant-select-multiple:has(.ant-select-selection-placeholder) {
+    width: auto !important;
+    min-width: 0 !important;
+}
+
+/* antd positions this placeholder absolutely, so it would add no width: put it in
+   one grid cell with the search input. The margin is antd's own insets, 8px at the
+   start and 11px at the end, which take no room in a relative position. */
+.st-condition-tree .rule--value .ant-select-multiple .ant-select-selection-wrap:has(.ant-select-selection-placeholder) {
+    display: grid;
+}
+
+.st-condition-tree .rule--value .ant-select-multiple .ant-select-selection-wrap:has(.ant-select-selection-placeholder) > *,
+.st-condition-tree .rule--value .ant-select-multiple .ant-select-selection-wrap:has(.ant-select-selection-placeholder)::after {
+    grid-area: 1 / 1;
+}
+
+.st-condition-tree .rule--value .ant-select-multiple .ant-select-selection-placeholder {
+    position: relative;
+    top: 0;
+    margin-inline-end: 19px;
+    align-self: center;
+    transform: none;
 }
 
 /* antd sizes a multi-select by its tags: pad the 1.75-base tag, its 2px margin
@@ -356,7 +388,8 @@
 }
 
 /* No chips, no such risk: room for the chevron only, because the library sizes
-   an empty select so tightly that the wide gap would cut its placeholder. */
+   an empty select so tightly that the wide gap would cut its placeholder.
+   `!important` to beat the one in the rule above. */
 .st-condition-tree .ant-select-multiple:not(:has(.ant-select-selection-item)) .ant-select-selector {
     padding-inline-end: calc(var(--ct-base) * 1.5) !important;
 }
