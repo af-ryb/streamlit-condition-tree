@@ -318,11 +318,25 @@
 }
 
 /* `!important` overrides the inline width: the library measures the text in
-   Helvetica 14px, so a larger or wider font would be cut. */
+   Helvetica 14px, so a larger or wider font would be cut. The minimum leaves
+   room to type a search. */
 .st-condition-tree .rule--value .ant-select-single,
-.st-condition-tree .rule--value .ant-select-multiple:has(.ant-select-selection-placeholder) {
+.st-condition-tree .rule--value .ant-select-multiple:not(:has(.ant-select-selection-item)) {
     width: auto !important;
-    min-width: 0 !important;
+    min-width: calc(var(--ct-base) * 10) !important;
+    max-width: 100%;
+    text-align: start;
+}
+
+/* Let the whole chain shrink, so a long value ends in an ellipsis instead of
+   pushing the row past the edge of the tree. */
+.st-condition-tree .rule--body--wrapper,
+.st-condition-tree .rule--body,
+.st-condition-tree .rule--value,
+.st-condition-tree .rule--value .rule--widget,
+.st-condition-tree .rule--value .widget--widget {
+    min-width: 0;
+    max-width: 100%;
 }
 
 /* antd positions this placeholder absolutely, so it would add no width: put it in
