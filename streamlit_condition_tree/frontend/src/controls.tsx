@@ -88,18 +88,28 @@ const ICON_PATHS: Record<string, string> = {
   drag: DRAG_INDICATOR,
 }
 
+// Names for the controls that show no text; the others are named by their label.
+const ICON_LABELS: Record<string, string> = {
+  addSubRuleSimple: "Add rule",
+  delRule: "Delete rule",
+  delGroup: "Delete group",
+  delRuleGroup: "Delete group",
+  drag: "Drag to reorder",
+}
+
 function ActionIcon({ type }: { type: string }) {
   const path = ICON_PATHS[type]
   if (!path) return null
+  const label = ICON_LABELS[type]
 
   return (
     <svg
       className="ct-icon"
       viewBox="0 0 24 24"
-      width="1.25em"
-      height="1.25em"
       fill="currentColor"
-      aria-hidden
+      role={label && "img"}
+      aria-label={label}
+      aria-hidden={label ? undefined : true}
     >
       <path d={path} />
     </svg>

@@ -86,6 +86,17 @@
     background: var(--ct-bg);
 }
 
+/* The library gives the copy a whole number of pixels. In a tree as wide as its
+   rows even half a pixel less wraps the copy, and its doubled height makes the
+   library find no place to drop it. The borders give that pixel back. */
+.st-condition-tree .query-builder .group-or-rule.qb-draggable:not(.group) {
+    border-inline-end-width: 0;
+}
+
+.st-condition-tree .query-builder .group.qb-draggable {
+    box-sizing: content-box;
+}
+
 .st-condition-tree .group--children.single-child {
     margin-top: 0;
     margin-bottom: 0;
@@ -210,9 +221,11 @@
 }
 
 .st-condition-tree .ct-segment:hover:not(:disabled) {
-    position: relative;
-    border-color: var(--ct-primary);
-    color: var(--ct-primary);
+    background-color: var(--ct-bg-hover);
+}
+
+.st-condition-tree .ct-segment--active:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--ct-primary) 20%, transparent);
 }
 
 .st-condition-tree .ct-segment:disabled {
@@ -226,6 +239,20 @@
     z-index: 1;
     outline: 2px solid var(--ct-primary);
     outline-offset: -2px;
+}
+
+/* ---- Icons ---- */
+
+/* A block, or the svg sits on the text baseline, above the center. */
+.st-condition-tree .query-builder .ct-icon {
+    display: block;
+    width: var(--ct-base);
+    height: var(--ct-base);
+}
+
+.st-condition-tree .ant-picker .ant-picker-suffix {
+    color: color-mix(in srgb, var(--ct-text) 60%, transparent);
+    font-size: var(--ct-base);
 }
 
 /* ---- Delete buttons: grey at rest, red when about to be used ---- */
@@ -326,4 +353,10 @@
    fix; the broader option is to disable allowClear on value selects. */
 .st-condition-tree .ant-select-multiple .ant-select-selector {
     padding-inline-end: 48px !important;
+}
+
+/* No chips, no such risk: room for the chevron only, because the library sizes
+   an empty select so tightly that the wide gap would cut its placeholder. */
+.st-condition-tree .ant-select-multiple:not(:has(.ant-select-selection-item)) .ant-select-selector {
+    padding-inline-end: calc(var(--ct-base) * 1.5) !important;
 }

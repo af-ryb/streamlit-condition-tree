@@ -189,11 +189,21 @@ export const getStreamlitTheme = (el: HTMLElement): StreamlitTheme => {
 export const sameTheme = (a: StreamlitTheme, b: StreamlitTheme): boolean =>
   (Object.keys(a) as (keyof StreamlitTheme)[]).every((key) => a[key] === b[key])
 
+// Native buttons only get a light grey tint under the cursor.
+const buttonHoverBackground = (theme: StreamlitTheme): string =>
+  mix(
+    theme.backgroundColor,
+    theme.textColor,
+    theme.base === "dark" ? 0.12 : 0.05
+  )
+
 export const antdThemeConfig = (theme: StreamlitTheme): ThemeConfig => {
-  const base =
-    theme.base === "dark"
-      ? antdTheme.darkAlgorithm
-      : antdTheme.defaultAlgorithm
+  const isDark = theme.base === "dark"
+  const base = isDark ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm
+
+  const hoverBg = buttonHoverBackground(theme)
+  // Native fields keep their border under the cursor.
+  const field = { hoverBorderColor: theme.widgetBorderColor }
 
   // antd's algorithms shift the accent (dark turns #4c8fd6 into #447db9),
   // while Streamlit widgets paint it as is.
@@ -203,6 +213,9 @@ export const antdThemeConfig = (theme: StreamlitTheme): ThemeConfig => {
     colorPrimaryHover: seed.colorPrimary,
     colorPrimaryActive: seed.colorPrimary,
     colorPrimaryBorder: seed.colorPrimary,
+    colorLink: seed.colorPrimary,
+    colorLinkHover: seed.colorPrimary,
+    colorLinkActive: seed.colorPrimary,
   })
 
   return {
@@ -221,17 +234,36 @@ export const antdThemeConfig = (theme: StreamlitTheme): ThemeConfig => {
       colorBorder: theme.widgetBorderColor,
       colorIcon: theme.textColor,
       controlOutlineWidth: 0,
+      // Popups: native ones have a shadow in light themes, a border in dark.
+      boxShadowSecondary: isDark
+        ? `0 0 0 1px ${theme.widgetBorderColor}`
+        : "0 4px 16px rgba(0, 0, 0, 0.16)",
     },
     components: {
       Button: {
         borderRadius: theme.buttonRadius,
         defaultBg: theme.backgroundColor,
         defaultBorderColor: theme.widgetBorderColor,
+        defaultHoverBg: hoverBg,
+        defaultHoverColor: theme.textColor,
+        defaultHoverBorderColor: theme.widgetBorderColor,
+        defaultActiveBg: hoverBg,
+        defaultActiveColor: theme.textColor,
+        defaultActiveBorderColor: theme.widgetBorderColor,
         defaultShadow: "none",
         primaryShadow: "none",
         dangerShadow: "none",
       },
+      Input: field,
+      InputNumber: field,
+      DatePicker: {
+        ...field,
+        cellWidth: 2 * theme.baseFontSize,
+        cellHeight: 1.5 * theme.baseFontSize,
+        textHeight: 2 * theme.baseFontSize,
+      },
       Select: {
+        ...field,
         multipleItemHeight: 1.75 * theme.baseFontSize,
         multipleItemBg: theme.primaryColor,
         optionActiveBg: theme.secondaryBackgroundColor,
@@ -250,6 +282,7 @@ export const cssVars = (theme: StreamlitTheme): CSSProperties =>
     "--ct-text": theme.textColor,
     "--ct-bg": theme.backgroundColor,
     "--ct-bg-secondary": theme.secondaryBackgroundColor,
+    "--ct-bg-hover": buttonHoverBackground(theme),
     "--ct-border": theme.borderColor,
     "--ct-widget-border": theme.widgetBorderColor,
     "--ct-font": theme.font,

@@ -34,4 +34,19 @@ describe("resolveTheme", () => {
     expect(theme.widgetBorderColor).toBeTruthy()
     expect(theme.widgetBorderColor).toBe(theme.borderColor)
   })
+
+  it("resolves a rem radius against the theme's base font size", () => {
+    const vars: Record<string, string> = {
+      "--st-base-font-size": "14px",
+      "--st-base-radius": "0.5rem",
+    }
+    const theme = resolveTheme((name) => vars[name] ?? "", {
+      backgroundColor: "#ffffff",
+      color: "#31333f",
+      fontFamily: "",
+      prefersDark: false,
+    })
+
+    expect(theme.baseRadius).toBe(7)
+  })
 })
