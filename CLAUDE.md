@@ -61,7 +61,9 @@ cd streamlit_condition_tree/frontend && npm test
 **React frontend** (`streamlit_condition_tree/frontend/src/`):
 - `index.tsx` — v2 `FrontendRenderer` entry point; reuses React roots via a `rootMap` keyed on the `key` prop, wraps the component in an `ErrorBoundary`, and creates the `.st-condition-tree` wrapper `div`
 - `ConditionTree.tsx` — functional component with hooks; handles query builder state, debounced updates (300ms), theme integration via CSS variables, and export in 6 formats. Config/tree are initialized once from the first render, but a `prevFieldKeysRef` effect detects when the set of field keys changes between reruns and re-runs `checkTree` + re-export, so fields can be updated live without remounting. `formatTree`/`unformatTree` convert between Python's `children` key and RAWB's internal `children1` (output sent back to Python uses `children`).
-- `config.ts` — default query builder config with custom operator formatting for pandas-compatible queryString output (e.g., `field == value`, `field.isnull()`, `(1 <= field <= 10)`)
+- `config.ts` — default query builder config with custom operator formatting for pandas-compatible queryString output (e.g., `field == value`, `field.isnull()`, `(1 <= field <= 10)`); `buildConfig()` merges the host's config over the defaults
+- `theme.ts` — reads Streamlit's theme (`--st-*`), derives antd tokens from it (`antdThemeConfig`) and exposes `--ct-*` variables to `style.css`. Sizes scale with `--st-base-font-size`; no size or color is tuned to one theme. antd popups are portaled to `body`, out of reach of `style.css`, so they are styled by tokens only
+- `controls.tsx` — the And / Or / Not segments and the action icons, plugged in through `renderConjs` / `renderIcon`
 - `utils.js` — `deepMap` and `mapObject` helpers for reconstructing `JsCode` functions from serialized config
 
 **Build system:** Vite with library mode (`build.lib`), outputs `build/index.js` (ES module) and `build/style.css`.
@@ -72,7 +74,7 @@ cd streamlit_condition_tree/frontend && npm test
 - Field names with spaces are auto-wrapped in backticks for queryString compatibility (queryString return_type only).
 - `min_height` is accepted for API compatibility but is currently a no-op (the v2 component is not iframe-sized).
 - The component uses v2 `setStateValue` to send `output_tree` and `value` back to Python. The tree is stored in `st.session_state[key]` for round-tripping.
-- Frontend reads Streamlit theming (dark/light mode, accent colors, fonts) from CSS custom variables (`--primary-color`, `--text-color`, `--font`).
+- Frontend reads Streamlit theming (colors, font, base size, radii, borders) from the `--st-*` custom properties; own CSS uses the derived `--ct-*`. The first tab of `example.py` shows native widgets next to the tree: compare there after a restyling.
 - CSS is scoped under `.st-condition-tree` wrapper class to prevent style leakage with `isolate_styles=False`.
 - `cssMinify: false` in Vite config ensures CSS has newlines (required for Streamlit's inline content detection heuristic).
 - Package metadata is in `pyproject.toml`. Component manifest declared under `[tool.streamlit.component]`.

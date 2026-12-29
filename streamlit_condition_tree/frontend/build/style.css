@@ -899,59 +899,107 @@ body.qb-dragging .ant-popover {
   margin-right: 3px;
   margin-bottom: 4px;
 }
-.st-condition-tree {
-    color: var(--text-color);
+/* The --ct-* variables are set by cssVars() in theme.ts on the wrapper inside
+   .st-condition-tree, so they are not available on .st-condition-tree itself. */
+
+/* ---- Container ---- */
+
+.st-condition-tree .query-builder {
+    width: fit-content;
+    max-width: 100%;
+    margin: 0;
+    color: var(--ct-text);
+    font-family: var(--ct-font);
+    font-size: calc(var(--ct-base) * .875);
 }
 
-.st-condition-tree .query-builder>.group-container,
-.st-condition-tree .query-builder>.group-container>.group>div,
-.st-condition-tree .query-builder>.group-container>.group>.group--children>.group-or-rule-container {
+/* The placeholder paragraph; its margin would stay below a filled tree. */
+.st-condition-tree p:empty {
+    display: none;
+}
+
+.st-condition-tree .query-builder-container ~ p {
+    font-size: calc(var(--ct-base) * .875);
+}
+
+/* ---- Root group: no box, flush with the controls of the page ---- */
+
+.st-condition-tree .query-builder > .group-container > .group {
+    border: 0;
+}
+
+.st-condition-tree .query-builder > .group-container,
+.st-condition-tree .query-builder > .group-container > .group > .group--children > .group-or-rule-container {
     padding-right: 0;
 }
 
-.st-condition-tree .query-builder {
-    margin: 0 0 0 -6px;
+.st-condition-tree .query-builder > .group-container > .group > .group--header {
+    margin-top: 0;
+    padding-left: 0;
+    padding-right: 0;
 }
 
-.st-condition-tree .query-builder-container {
-    margin-top: 25px;
-    margin-bottom: 25px;
+.st-condition-tree .query-builder > .group-container > .group > .group--children {
+    margin-bottom: 0;
 }
 
-.st-condition-tree .query-builder>.group-container>.group {
-    border-color: var(--background-color);
+/* ---- Groups and rules ---- */
+
+.st-condition-tree .group {
+    background: transparent;
+    border: 1px solid var(--ct-border);
+    border-radius: var(--ct-radius);
 }
 
-.st-condition-tree .rule, .st-condition-tree .rule_group {
-    background-color: var(--secondary-background-color);
+.st-condition-tree .rule {
+    padding-top: 4px;
+    padding-bottom: 4px;
+    background: transparent;
+    border-radius: var(--ct-radius);
+}
+
+.st-condition-tree .rule_group,
+.st-condition-tree .rule_group_ext {
+    background: transparent;
+    border-color: transparent;
 }
 
 /* react-awesome-query-builder's base CSS hard-codes light backgrounds for
    rules/groups nested inside a rule_group, at a higher specificity than the
-   rules above — which leaves them white in dark mode. Re-assert the
-   theme-aware backgrounds at matching specificity. */
+   rules above, which leaves them white in dark mode. Reset them at matching
+   specificity. */
 .st-condition-tree .rule_group .rule,
-.st-condition-tree .rule_group_ext .rule,
+.st-condition-tree .rule_group_ext .rule {
+    background: transparent;
+}
+
+.st-condition-tree .rule_group_ext .group {
+    background: transparent;
+    border-color: var(--ct-border);
+}
+
 .st-condition-tree .rule_group .rule_group,
 .st-condition-tree .rule_group .rule_group_ext,
 .st-condition-tree .rule_group_ext .rule_group,
 .st-condition-tree .rule_group_ext .rule_group_ext {
-    background-color: var(--secondary-background-color);
+    background: transparent;
+    border-color: transparent;
 }
 
-.st-condition-tree .rule_group_ext .group {
-    background-color: var(--background-color);
+/* The copy that follows the cursor, or the rows below show through it. */
+.st-condition-tree .query-builder .group-or-rule.qb-draggable {
+    background: var(--ct-bg);
 }
 
-.st-condition-tree .group {
-    background-color: var(--background-color);
-    border: 1px solid color-mix(in srgb, var(--text-color) 15%, transparent);
-    border-radius: var(--st-base-radius, 8px);
+/* The library gives the copy a whole number of pixels. In a tree as wide as its
+   rows even half a pixel less wraps the copy, and its doubled height makes the
+   library find no place to drop it. The borders give that pixel back. */
+.st-condition-tree .query-builder .group-or-rule.qb-draggable:not(.group) {
+    border-inline-end-width: 0;
 }
 
-.st-condition-tree .rule_group:has(.single-child) {
-    background-color: var(--secondary-background-color);
-    border-color: var(--background-color);
+.st-condition-tree .query-builder .group.qb-draggable {
+    box-sizing: content-box;
 }
 
 .st-condition-tree .group--children.single-child {
@@ -959,67 +1007,282 @@ body.qb-dragging .ant-popover {
     margin-bottom: 0;
 }
 
+/* In a narrow block the buttons go below instead of being cut off. */
+.st-condition-tree .group--header {
+    flex-wrap: wrap;
+    row-gap: calc(var(--ct-base) * .5);
+}
+
+/* An empty tree has only the buttons: keep them at the left edge. */
+.st-condition-tree .group--conjunctions:empty + .group--actions {
+    margin-left: 0;
+}
+
+/* ---- One center line for everything in a row ---- */
+
+.st-condition-tree .rule--body {
+    align-items: center;
+}
+
+.st-condition-tree .rule--body,
+.st-condition-tree .group--field--count--rule {
+    row-gap: calc(var(--ct-base) * .5);
+}
+
+.st-condition-tree .rule--body--wrapper,
+.st-condition-tree .widget--widget {
+    margin-bottom: 0;
+}
+
+.st-condition-tree .rule--widget {
+    display: flex;
+    align-items: center;
+}
+
+.st-condition-tree .rule--body:not(.can--shrink--value) .rule--widget {
+    flex-wrap: wrap;
+}
+
 .st-condition-tree .rule--value .rule--widget .widget--valuesrc {
-    margin-top: 8px;
+    margin-top: 0;
 }
 
-.st-condition-tree .ant-btn:not(.type) {
-    outline: 0;
-    height: 33px;
+.st-condition-tree .widget--sep {
+    align-self: center;
+    margin-bottom: 0;
 }
 
-.st-condition-tree .rule--header>.ant-btn-group {
-    margin-top: -2.5px;
-    margin-bottom: -2.5px;
+.st-condition-tree .group--drag-handler {
+    margin-top: 0;
 }
+
+/* ---- Tree lines ---- */
+
+/* The rule_group_ext variants match the specificity of the library's own. */
+.st-condition-tree .query-builder .group--children > .group-or-rule-container > .group-or-rule::before,
+.st-condition-tree .query-builder .group--children > .group-or-rule-container > .group-or-rule::after,
+.st-condition-tree .query-builder .rule_group_ext--children .group--children > .group-or-rule-container > .group-or-rule::before,
+.st-condition-tree .query-builder .rule_group_ext--children .group--children > .group-or-rule-container > .group-or-rule::after {
+    border-color: var(--ct-border);
+}
+
+/* Start the line at the bottom edge of the segments (2 base sizes high, centered
+   in the 2.5-base first row of the header), or it shows through the tint of the
+   active one. */
+.st-condition-tree .query-builder .group--header:not(.no--children):not(.hide--conjs)::before,
+.st-condition-tree .query-builder .rule_group_ext .group--header:not(.no--children):not(.hide--conjs)::before {
+    border-color: var(--ct-border);
+    top: calc(var(--ct-base) * 2.25);
+    height: calc(100% - var(--ct-base) * 2.25 + 10px);
+}
+
+/* ---- And / Or / Not, like st.segmented_control ---- */
 
 .st-condition-tree .group--conjunctions {
+    align-self: flex-start;
+    align-items: center;
+    min-height: calc(var(--ct-base) * 2.5);
+}
+
+.st-condition-tree .ct-segments {
+    display: flex;
+}
+
+.st-condition-tree .ct-segment {
+    box-sizing: border-box;
+    height: calc(var(--ct-base) * 2);
+    margin: 0;
+    padding: calc(var(--ct-base) * .25) var(--ct-base);
+    border: 1px solid var(--ct-border);
+    border-radius: 0;
+    background-color: var(--ct-bg);
+    color: var(--ct-text);
+    font: inherit;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.st-condition-tree .ct-segment + .ct-segment {
     margin-left: -1px;
 }
 
-.st-condition-tree .ant-btn-group>button:nth-child(3) {
-    margin-left: -2px !important;
+.st-condition-tree .ct-segment:first-child {
+    border-start-start-radius: var(--ct-button-radius);
+    border-end-start-radius: var(--ct-button-radius);
 }
 
-/* Delete (trash) buttons: clearly red at rest in both themes — Streamlit's red,
-   falling back to the accent color — so they read as a destructive control
-   rather than fading into the tree. Stronger on hover, with a subtle highlight
-   of the row being removed. */
-.st-condition-tree .ant-btn-dangerous {
-    color: var(--st-red-color, var(--primary-color, #ff4d4f));
+.st-condition-tree .ct-segment:last-child {
+    border-start-end-radius: var(--ct-button-radius);
+    border-end-end-radius: var(--ct-button-radius);
 }
 
-.st-condition-tree .ant-btn-dangerous:hover,
-.st-condition-tree .ant-btn-dangerous:focus {
-    color: var(--st-red-color, #ff4d4f);
-    background-color: var(--st-red-background-color,
+/* Raised so that its border covers the neighbour's. */
+.st-condition-tree .ct-segment--active {
+    position: relative;
+    border-color: var(--ct-primary);
+    background-color: color-mix(in srgb, var(--ct-primary) 10%, transparent);
+    color: var(--ct-primary);
+}
+
+.st-condition-tree .ct-segment:hover:not(:disabled) {
+    background-color: var(--ct-bg-hover);
+}
+
+.st-condition-tree .ct-segment--active:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--ct-primary) 20%, transparent);
+}
+
+.st-condition-tree .ct-segment:disabled {
+    cursor: not-allowed;
+}
+
+/* Inset, because .query-builder clips whatever sticks out of it. */
+.st-condition-tree .ct-segment:focus-visible,
+.st-condition-tree .query-builder .ant-btn:focus-visible {
+    position: relative;
+    z-index: 1;
+    outline: 2px solid var(--ct-primary);
+    outline-offset: -2px;
+}
+
+/* ---- Icons ---- */
+
+/* A block, or the svg sits on the text baseline, above the center. */
+.st-condition-tree .query-builder .ct-icon {
+    display: block;
+    width: var(--ct-base);
+    height: var(--ct-base);
+}
+
+.st-condition-tree .ant-picker .ant-picker-suffix {
+    color: color-mix(in srgb, var(--ct-text) 60%, transparent);
+    font-size: var(--ct-base);
+}
+
+/* ---- Delete buttons: grey at rest, red when about to be used ---- */
+
+.st-condition-tree .query-builder .ant-btn.action--DELETE {
+    border-color: transparent;
+    background: transparent;
+    color: color-mix(in srgb, var(--ct-text) 60%, transparent);
+}
+
+.st-condition-tree .query-builder .ant-btn.action--DELETE:hover:not(:disabled),
+.st-condition-tree .query-builder .ant-btn.action--DELETE:focus-visible:not(:disabled) {
+    border-color: transparent;
+    background: var(--st-red-background-color,
         color-mix(in srgb, #ff4d4f 12%, transparent));
+    color: var(--st-red-color, #ff4d4f);
 }
 
-.st-condition-tree .rule:has(.ant-btn-dangerous:hover),
-.st-condition-tree .rule:has(.ant-btn-dangerous:focus) {
-    background-color: var(--st-red-background-color,
+/* antd squares off the button before the delete one, as if they still shared
+   an edge. */
+.st-condition-tree .query-builder .ant-btn:has(+ .action--DELETE) {
+    border-start-end-radius: var(--ct-button-radius);
+    border-end-end-radius: var(--ct-button-radius);
+}
+
+/* Highlight the row being removed. */
+.st-condition-tree .query-builder .rule:has(.action--DELETE:hover:not(:disabled)),
+.st-condition-tree .query-builder .rule:has(.action--DELETE:focus-visible:not(:disabled)) {
+    background: var(--st-red-background-color,
         color-mix(in srgb, #ff4d4f 10%, transparent));
 }
 
-/* Selected multi-select values render like native Streamlit multiselect tags:
-   a solid primary-colored chip with white text in both themes (not a washed-out
-   tinted background), so the widget matches the surrounding native
-   st.multiselect widgets. Scoped to .ant-select-multiple so the single-select
-   field/operator dropdowns keep their native look. */
-.st-condition-tree .ant-select-multiple .ant-select-selection-item {
-    background-color: var(--st-primary-color, var(--primary-color, #ff4b4b));
-    color: #fff;
-    border-color: transparent;
+/* ---- Selects ---- */
+
+/* Streamlit's chevron instead of antd's. In an open searchable select antd
+   swaps .anticon-down for a search icon, which stays as is. */
+.st-condition-tree .ant-select-arrow .anticon-down {
+    color: var(--ct-text);
+    font-size: var(--ct-base);
 }
 
-/* `!important` is load-bearing: antd's small-size variant styles this icon via
-   `.ant-select-multiple.ant-select-sm .ant-select-selection-overflow
-   .ant-select-selection-item-remove` (specificity 0-4-0, plus 0-4-1 for its
-   `:hover`), which outranks any selector we can write here without matching its
-   internal DOM. Losing that cascade drops the icon back to antd's `colorIcon`
-   token — near-black in light theme, so the × turned black on the red chip
-   while dark theme only looked right because the dark token is white-ish. */
+.st-condition-tree .ant-select-arrow .anticon-down svg {
+    display: none;
+}
+
+.st-condition-tree .ant-select-arrow .anticon-down::before {
+    content: "";
+    display: block;
+    width: 1.25em;
+    height: 1.25em;
+    background-color: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* antd reserves room for its own, smaller arrow. */
+.st-condition-tree .ant-select-single.ant-select-show-arrow .ant-select-selection-item,
+.st-condition-tree .ant-select-single.ant-select-show-arrow .ant-select-selection-placeholder {
+    padding-inline-end: calc(var(--ct-base) * 1.5);
+}
+
+/* `!important` overrides the inline width: the library measures the text in
+   Helvetica 14px, so a larger or wider font would be cut. The minimum leaves
+   room to type a search. */
+.st-condition-tree .rule--value .ant-select-single,
+.st-condition-tree .rule--value .ant-select-multiple:not(:has(.ant-select-selection-item)) {
+    width: auto !important;
+    min-width: calc(var(--ct-base) * 10) !important;
+    max-width: 100%;
+    text-align: start;
+}
+
+/* Let the whole chain shrink, so a long value ends in an ellipsis instead of
+   pushing the row past the edge of the tree. */
+.st-condition-tree .rule--body--wrapper,
+.st-condition-tree .rule--body,
+.st-condition-tree .rule--value,
+.st-condition-tree .rule--value .rule--widget,
+.st-condition-tree .rule--value .widget--widget {
+    min-width: 0;
+    max-width: 100%;
+}
+
+/* antd positions this placeholder absolutely, so it would add no width: put it in
+   one grid cell with the search input. The margin is antd's own insets, 8px at the
+   start and 11px at the end, which take no room in a relative position. */
+.st-condition-tree .rule--value .ant-select-multiple .ant-select-selection-wrap:has(.ant-select-selection-placeholder) {
+    display: grid;
+}
+
+.st-condition-tree .rule--value .ant-select-multiple .ant-select-selection-wrap:has(.ant-select-selection-placeholder) > *,
+.st-condition-tree .rule--value .ant-select-multiple .ant-select-selection-wrap:has(.ant-select-selection-placeholder)::after {
+    grid-area: 1 / 1;
+}
+
+.st-condition-tree .rule--value .ant-select-multiple .ant-select-selection-placeholder {
+    position: relative;
+    top: 0;
+    margin-inline-end: 19px;
+    align-self: center;
+    transform: none;
+}
+
+/* antd sizes a multi-select by its tags: pad the 1.75-base tag, its 2px margin
+   and the 1px border up to the 2.5-base height of the other fields. */
+.st-condition-tree .ant-select-multiple .ant-select-selector {
+    padding-block: calc(var(--ct-base) * .375 - 3px);
+}
+
+/* Selected multi-select values render like native Streamlit multiselect tags:
+   a solid primary-colored chip with white text in both themes. Scoped to
+   .ant-select-multiple so the single-select field/operator dropdowns keep
+   their native look. */
+.st-condition-tree .ant-select-multiple .ant-select-selection-item {
+    background-color: var(--ct-primary);
+    color: #fff;
+    border-color: transparent;
+    border-radius: calc(var(--ct-radius) * .75);
+}
+
+/* `!important` is load-bearing: antd colors this icon via
+   `.ant-select-multiple .ant-select-selection-overflow
+   .ant-select-selection-item-remove`, which ties with the selector below, and
+   its `:hover` outranks it. Losing that cascade drops the icon back to antd's
+   `colorIcon` token, near-black in light theme, so the × turns black on the
+   primary-colored chip. */
 .st-condition-tree .ant-select-multiple .ant-select-selection-item-remove {
     color: #fff !important;
     opacity: 0.85;
@@ -1037,6 +1300,13 @@ body.qb-dragging .ant-popover {
    fix; the broader option is to disable allowClear on value selects. */
 .st-condition-tree .ant-select-multiple .ant-select-selector {
     padding-inline-end: 48px !important;
+}
+
+/* No chips, no such risk: room for the chevron only, because the library sizes
+   an empty select so tightly that the wide gap would cut its placeholder.
+   `!important` to beat the one in the rule above. */
+.st-condition-tree .ant-select-multiple:not(:has(.ant-select-selection-item)) .ant-select-selector {
+    padding-inline-end: calc(var(--ct-base) * 1.5) !important;
 }
 /* source-sans-pro-cyrillic-ext-400-normal */
 @font-face {
